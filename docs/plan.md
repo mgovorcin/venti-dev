@@ -1,13 +1,13 @@
 # Implementation plan: Venti, DISP-CAL, VLM, validation package
 
-*Status updated 2026-11-23: cal-disp v0.5.9 tagged (a8c76b3; image `cal-disp:0.5.9` passes the golden, local only); the North America VLM map is built (T69.3, T69.6: 1,184 frames on 0.5.9); UNR grid candidate `v33u_creep_canada` passes the ten-frame gate (T68.4), ADR-0022 acceptance is the owner's (T68.6); phase 0 (gamma 0.3) is superseded by the 0.5.x releases and parked until the owner closes or delivers it. Earlier, 2026-11-14: UNR grid regeneration (T68) and the North America VLM baseline map (T69) added; Hawaii gets its own approach (T65.1). Checkboxes reflect merged work, notes give the evidence.*
+*Status updated 2026-11-29: UNR grid `v33u_creep3_canada` chosen and on S3, ADR-0022 accepted, ten-frame gate 10/10 with disp2vlm decisions 0008-0010 (T68.4); T70 added (remove-restore and grid nodes in deforming areas). Earlier, 2026-11-23: cal-disp v0.5.9 tagged (a8c76b3; image `cal-disp:0.5.9` passes the golden, local only); the North America VLM map is built (T69.3, T69.6: 1,184 frames on 0.5.9); UNR grid candidate `v33u_creep_canada` passes the ten-frame gate (T68.4), ADR-0022 acceptance is the owner's (T68.6); phase 0 (gamma 0.3) is superseded by the 0.5.x releases and parked until the owner closes or delivers it. Earlier, 2026-11-14: UNR grid regeneration (T68) and the North America VLM baseline map (T69) added; Hawaii gets its own approach (T65.1). Checkboxes reflect merged work, notes give the evidence.*
 
 Companion to [specs.md](specs.md) (PRD v0.1, 2026-10-05). Requirement IDs (R-G1, R-S2, …), trade-study IDs (TS-G1, …) and milestones (M0–M6) refer to the PRD.
 
 ## How to read this plan
 
 - **Phases** follow the PRD milestones. Phases 0 and 1 run in parallel; phase 3 runs in parallel with phase 2.
-- **Tasks** are numbered `T01`–`T69`. Each lists `Depends on:` task IDs. A task may start when all its dependencies are done, unless a subtask says otherwise.
+- **Tasks** are numbered `T01`–`T70`. Each lists `Depends on:` task IDs. A task may start when all its dependencies are done, unless a subtask says otherwise.
 - **Subtasks** are checklist items. One subtask is roughly one PR or one commit under the `git-commit-pr` skill: a single concern, with tests in the same change (`unit-tests` skill).
 - **Definition of done** for every task, unless the task says otherwise:
   - tests for the new behaviour pass in `pixi run -e dev test`;
@@ -15,7 +15,7 @@ Companion to [specs.md](specs.md) (PRD v0.1, 2026-10-05). Requirement IDs (R-G1,
   - the golden test is green, or was regenerated on purpose with the diff explained (`workflow-regression` skill);
   - the PR was reviewed by the owner and merged into the fork's `main` (or the release branch named in the task).
 - **Repos:** `venti-dev` (Venti), `cal-disp`, `geepers`, `<validation>` (name TBD, T11), `<vlm>` (name TBD, T52). All work happens on `mgovorcin/*`. Upstream PRs happen only in T06 and T51.
-- No orphan tasks: T01, T02 and T07 are the only tasks with no dependencies, and every task is a dependency of at least one other task or is a release task (T06, T51, T57, T60, T61, T62, T64, T66, T67, T68, T69).
+- No orphan tasks: T01, T02 and T07 are the only tasks with no dependencies, and every task is a dependency of at least one other task or is a release task (T06, T51, T57, T60, T61, T62, T64, T66, T67, T68, T69, T70).
 
 ---
 
@@ -596,9 +596,9 @@ Unwrap errors that the surface partly absorbs (Bolivar raw +90 → +15) are T62'
 - [x] T68.1 Rebuild tool in geepers (opera-adt/geepers#98, #99; `gridding.py`, `scripts/recreate-unr-grid.py`), scored against held-out stations.
 - [x] T68.2 Snapshot `v33j` on S3 next to the official grid; cal-vlm-batch `stage-cal --grid-snapshot` (#7, 2026-11-13). The official grid stays the default.
 - [x] T68.3 ADR-0022 written and merged as proposed (venti-dev #64).
-- [x] T68.4 Ten-frame gate with v33j. *First run 2026-11-13:* 9/10 PASS; Houston fails only on its deforming-area conditions; Hawaii worse. *Rerun started 2026-11-14* with the v2 defo database on both sides (T41.5, T41.6), label `unrv33jdb`. *Done 2026-11-20:* the later candidates (all of Canada, then San Andreas creep remove-restore) pass 10/10 on the grid-attributable checks, Hawaii better than published; F11116 creeping-section test gate RMSE 4.21 → 4.07, no ringing. Candidate chosen 2026-11-23: snapshot `unr_grid_opera-v33u_creep_canada_IGS20_20261120` (on S3 next to the official grid, which stays the default; cal-vlm-batch #9 merged for the extended lookup). Details: `01_OPERA/CAL/unr_grid_regen` README and LEDGER item 21; ADR-0022 update venti-dev #67 (open). The Parkfield creep variant is still under test.
+- [x] T68.4 Ten-frame gate with v33j. *First run 2026-11-13:* 9/10 PASS; Houston fails only on its deforming-area conditions; Hawaii worse. *Rerun started 2026-11-14* with the v2 defo database on both sides (T41.5, T41.6), label `unrv33jdb`. *Done 2026-11-20:* the later candidates (all of Canada, then San Andreas creep remove-restore) pass 10/10 on the grid-attributable checks, Hawaii better than published; F11116 creeping-section test gate RMSE 4.21 → 4.07, no ringing. Candidate chosen 2026-11-23: snapshot `unr_grid_opera-v33u_creep_canada_IGS20_20261120` (on S3 next to the official grid, which stays the default; cal-vlm-batch #9 merged for the extended lookup). Details: `01_OPERA/CAL/unr_grid_regen` README and LEDGER item 21; ADR-0022 update venti-dev #67 (open). *Updated 2026-11-24:* `unr_grid_opera-v33u_creep3_canada_IGS20_20261123` chosen (creep on the San Andreas through Parkfield, Hayward and Calaveras; on S3, verified); with disp2vlm decisions 0008-0010 the ten-frame gate passes 10/10 (2026-11-29, Houston under decision 0010).
 - [ ] T68.5 Node patches for the published grid where the rebuild is not adopted: cal-vlm-batch `stage-cal --grid-patch-dir` (#4, open; 82 vertical patches, 193 held for review).
-- [ ] T68.6 Owner decision: accept ADR-0022 (venti-dev #67 brings it to the `v33u_creep_canada` candidate; status stays proposed), then a cal-disp release that records the snapshot id (T48.3).
+- [ ] T68.6 Owner decision: accept ADR-0022 (*done 2026-11-23/24:* accepted, venti-dev #67 and #70), then a cal-disp release that records the snapshot id (T48.3), with `CURRENT` set only after it. Open for that release: `gnss.exclude_defo_nodes` off for the regenerated grid (neutral on seven frames, 2026-11-25) and `uncertainty.k_grid` about 1 (TS-G1 refitted without deforming-area stations: 0.76-1.27 against 1.6-2.3 for the published grid).
 
 ### T69. North America VLM baseline map
 **Depends on:** T57, T66
@@ -610,6 +610,14 @@ Unwrap errors that the surface partly absorbs (Bolivar raw +90 → +15) are T62'
 - [~] T69.5 Frame fixes after the full campaign (F01383 island, leftover island fragments), then the VLM mosaic. *Status 2026-11-23:* mosaic built (cal-vlm-batch `campaigns/na_v059_vertical_velocity_mm_yr_{0p003deg,90m}.tif`, 1,184 frames; western Aleutians across 180°, Guam and Samoa left out). Island fix confirmed per date (`campaigns/na_lakes` in the cal-vlm-batch-redo worktree): lakes 23 of 29 frames fixed (`na-islands4-v059`, GNSS 4 better, 0 worse, change outside the islands p95 0.05 mm/yr), coast 22 of 29 (`na-islands-v059`). Own-surface threshold stays 97 km² (500 km² test `na-islands5-v059`, 2026-11-20: no consistent gain; long thin islands such as Galveston need their own surface). Still open: owner review areas sorted into grid bullseyes, one-frame raw blobs, island offsets and surface bumps (2026-11-23, `tmp/calvlm/weird`); defo/event DB v2 candidates for owner review (`campaigns/na_coast/reference_db`); the island fix is not yet in the mosaic.
 - [x] T69.6 Campaign `na-inland-v059`: inland frames for full North America coverage (owner 2026-11-14; 682 frames with DISP-S1, one pass, no extra mask pass). *Done 2026-11-15:* 658 frames through velocity; 21 failed UNR staging and F04854/F06830/F28774 have no pairs (invalid reference pixel), listed in cal-vlm-batch `campaigns/na_inland/README.md`. Rescue 2026-11-15: 17 of the 21 staged with a GNSS grid from cal-disp's UNR selection (margin 2° for 8 frames with no grid point inside); F14888 (no grid point within 2°), F33075, F44885, F44886 (no DISP-S1-STATIC granule) stay out.
 - [ ] T69.7 Inland follow-ups: velocity step for the 17 rescued inland frames (calibrated; their velocity had not run as of 2026-11-17, so they are not in the mosaic); check the broad −2 to −6 mm/yr inland signal (mid-continent, Gulf, Mexico) against GNSS: reference or datum bias, or real; the UNR grid stops at 51.1° N across most of Canada (57° N in BC) in the published grid, so northern frames wait on T68.
+
+### T70. Remove-restore and the grid's nodes in deforming areas
+**Depends on:** T68
+**Context:** the regenerated grid (T68) leaves the deforming-area stations out, so its nodes there carry only the regional field; the published grid's nodes there carry the local subsidence. cal-disp masks InSAR minus grid inside the deforming areas and fills it from outside (remove-restore), and can also drop and re-interpolate the grid nodes inside them (`gnss.exclude_defo_nodes`). On Houston (F08882, 2026-11-25) node exclusion made no difference with the regenerated grid, yet the calibration inside the bowls still differs between the two grids (+0.47 mm/yr median, up to +3) because the cubic-RBF sampling lets nodes inside a polygon reach the pixels at its edge. Which combination calibrates the deforming areas correctly is untested (owner 2026-11-29). Study: `01_OPERA/CAL/unr_grid_regen` (README, figures 32-36).
+- [ ] T70.1 Arms, on the same DISP inputs and area database (v2): grid {stable stations only (creep3) / with the deforming-area stations (the same method with those stations kept, and the published grid)} × remove-restore {on / off} × node exclusion {on / off, where the grid has deforming nodes}.
+- [ ] T70.2 Frames: Houston F08882 and F38238 (asc/desc), Central Valley F36542, Hawaii F23211, LA F16940; others where an area is larger than the 24 km node spacing.
+- [ ] T70.3 Metrics, per arm: velocity and DD sill on the stations outside the areas (the gate, decisions 0002 and 0008); stations inside the areas, reported; the short-wavelength part of the calibration inside the areas (smoothness: it should carry no local signal); the calibration across polygon edges (no step); and for Houston and LA the VLM against GNSS up.
+- [ ] T70.4 Owner decision: the remove-restore and node settings for the regenerated grid, recorded in `algorithm_parameters` and the frame table, and whether the smoothness check becomes a gate metric (disp2vlm decision 0010 used it as study evidence).
 
 ## Later / cross-cutting
 
@@ -665,7 +673,7 @@ flowchart LR
     T18 --> T58; T38 --> T59; T58 --> T59; T59 --> T60
   end
   subgraph P7[Post-v0.5 calibration]
-    T51 --> T64; T51 --> T65; T51 --> T66; T51 --> T67; T48 --> T68; T57 --> T69; T66 --> T69
+    T51 --> T64; T51 --> T65; T51 --> T66; T51 --> T67; T48 --> T68; T57 --> T69; T66 --> T69; T68 --> T70
   end
   T14 --> T61; T51 --> T61; T42 --> T62
 ```
@@ -686,4 +694,4 @@ T07 → T10 → T12 → T13 → T14 → T17 → T18/T19 → T28 → T33 → T37 
 | 7–8 | T49, T50, T51 |
 | 9–12 | T52–T57 |
 | when data arrives | T58–T60; later T61, T62 |
-| from 2026-11 | T64 (North America study), T65 (0.5.8 follow-ups), T66 (0.5.9), T67 (overshoot), T68 (UNR grid), T69 (NA VLM map) |
+| from 2026-11 | T64 (North America study), T65 (0.5.8 follow-ups), T66 (0.5.9), T67 (overshoot), T68 (UNR grid), T69 (NA VLM map), T70 (remove-restore and grid nodes in deforming areas) |
