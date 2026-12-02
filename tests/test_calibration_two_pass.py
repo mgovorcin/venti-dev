@@ -835,3 +835,67 @@ def test_land_piece_labels_never_bridge_across_water():
     assert labels[150, 250] not in (0, labels[150, 150])
     # without the land mask the channel is bridged like any other gap
     assert len(np.unique(land_piece_labels(valid, **kw))) == 2
+
+
+class TestIslandGate:
+    """Island pass gate and dominant level (NA baseline, d2v studies/island_pass)."""
+
+    def _run(self, small_pieces="offset", **surface):
+        disp, gnss, valid, _ramp, bowl_mask, island_mask, coh = scene()
+        labels = np.where(valid, 1, 0).astype(np.uint16)
+        labels[island_mask] = 2
+        o = _pieces_opts(10**6)  # the island is under piece_min_pixels
+        o = o.model_copy(
+            update={
+                "surface": o.surface.model_copy(
+                    update={"small_pieces": small_pieces, **surface}
+                )
+            }
+        )
+        r = calibrate_pair(
+            disp, gnss, valid, REF, o, PIXEL_M, CYCLE_M, coherence=coh,
+            exclude_mask=bowl_mask, land_pieces=labels,
+        )  # fmt: skip
+        return r, ((disp - r.calibration) - gnss)[island_mask]
+
+    def test_defaults_are_off(self):
+        s = CalibrationOptions().surface
+        assert s.small_piece_offset_min == 0.0
+        assert s.small_piece_gated == "extrapolate"
+        assert s.small_piece_level == "median"
+
+    def test_gate_keeps_a_cycle_step_and_drops_a_small_constant(self):
+        _, err_on = self._run()
+        _, err_gate = self._run(small_piece_offset_min=0.5 * CYCLE_M)
+        _, err_off = self._run(small_piece_offset_min=10 * CYCLE_M)
+        assert abs(np.median(err_on)) < 0.0005
+        np.testing.assert_allclose(err_gate, err_on, atol=1e-12)
+        assert abs(np.median(err_off)) > 0.5 * CYCLE_M  # no constant at all
+
+    def test_refit_puts_a_gated_piece_back_into_the_frame_fit(self):
+        refit, _ = self._run(
+            small_piece_offset_min=10 * CYCLE_M, small_piece_gated="refit"
+        )
+        frame, _ = self._run(small_pieces="frame")
+        np.testing.assert_allclose(refit.calibration, frame.calibration, atol=1e-9)
+        refit.assert_closed()
+        _, err = self._run(
+            small_piece_offset_min=0.5 * CYCLE_M, small_piece_gated="refit"
+        )
+        assert abs(np.median(err)) < 0.0005  # a cycle step still gets its constant
+
+    def test_dominant_level_ignores_a_minority_cycle(self):
+        from venti.calibration.two_pass import dominant_level
+
+        rng = np.random.default_rng(3)
+        x = np.concatenate([rng.normal(2.0, 0.5, 550), rng.normal(30.0, 0.5, 450)])
+        assert abs(dominant_level(x, 5.0) - 2.0) < 0.1
+        assert np.median(x) > 2.5  # the plain median is pulled
+        assert dominant_level(np.array([1.0, 2.0]), 5.0) == 1.5
+        assert np.isnan(dominant_level(np.array([np.nan]), 5.0))
+
+    def test_dominant_level_option_reaches_the_island(self):
+        _, err = self._run(
+            small_piece_level="dominant", small_piece_level_half_width=0.002
+        )
+        assert abs(np.median(err)) < 0.0005

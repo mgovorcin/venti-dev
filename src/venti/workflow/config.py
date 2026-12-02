@@ -156,6 +156,42 @@ class SurfaceOptions(BaseModel):
             "misfit, which sets it onto the GNSS field."
         ),
     )
+    small_piece_offset_min: float = Field(
+        0.0,
+        ge=0,
+        description=(
+            "With small_pieces='offset': a small piece gets its constant only when "
+            "the constant is at least this large, in the units of the displacement "
+            "(the NA baseline's island threshold, 5 mm/yr in the velocity domain; "
+            "per pair a fraction of a cycle). 0 (default): every constant is applied."
+        ),
+    )
+    small_piece_gated: Literal["extrapolate", "refit"] = Field(
+        "extrapolate",
+        description=(
+            "With small_piece_offset_min > 0: what a piece whose constant falls "
+            "under the gate gets. 'extrapolate' (default): the frame surface, "
+            "fitted without the piece. 'refit': the frame surface fitted again "
+            "with those pieces in it (one more frame fit)."
+        ),
+    )
+    small_piece_level: Literal["median", "dominant"] = Field(
+        "median",
+        description=(
+            "With small_pieces='offset': how a small piece's constant is taken from "
+            "its misfit. 'median' (default): the median of every pixel. "
+            "'dominant': the median of the pixels near the misfit's dominant level "
+            "(small_piece_level_half_width), as in the NA baseline."
+        ),
+    )
+    small_piece_level_half_width: float = Field(
+        0.005,
+        gt=0,
+        description=(
+            "With small_piece_level='dominant': half width of the dominant level, "
+            "in the units of the displacement (5 mm/yr in the velocity domain)."
+        ),
+    )
     region_min_pixels: int = Field(
         50,
         ge=1,
